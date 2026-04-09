@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hệ Thống Bốc Thăm Pickleball - Giải Lê Gia Group</title>
+    <style>
+        /* CSS Reset & Global */
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #e0eafc 0%, #cfdef3 100%);
+            color: #333;
+            margin: 0;
+            padding: 30px 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        h1 { 
+            color: #1a237e; 
+            margin-bottom: 5px; 
+            text-transform: uppercase;
+            font-size: 36px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+        .subtitle { color: #555; margin-bottom: 40px; font-style: italic; font-size: 16px; text-align: center;}
+
+        /* Nút Điều Khiển Nhạc */
+        .music-control {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 100;
+        }
+        .btn-music {
+            background: #e74c3c;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 20px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            transition: all 0.3s;
+        }
+        .btn-music:hover { background: #c0392b; transform: scale(1.05); }
+        .btn-music.playing { background: #2ecc71; }
+
+        /* KHU VỰC 1: BỐC THĂM (TOP) */
+        .draw-area {
+            display: flex;
+            gap: 60px;
+            margin-bottom: 30px;
+            align-items: flex-start;
+            justify-content: center;
+        }
+
+        .card-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+        }
+
+        /* Styling cho Dropdown chọn nhóm */
+        .card-wrapper select {
+            padding: 10px 15px;
+            border-radius: 25px;
+            border: 2px solid #fff;
+            font-size: 16px;
+            font-weight: bold;
+            outline: none;
+            cursor: pointer;
+            background: #fff;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+            transition: all 0.3s ease;
+            color: #2c3e50;
+        }
+        .card-wrapper select:hover { box-shadow: 0 6px 15px rgba(0,0,0,0.1); transform: translateY(-2px); }
+
+        /* Hiệu ứng lật thẻ 3D cao cấp */
+        .flip-card {
+            background-color: transparent;
+            width: 250px;
+            height: 360px;
+            perspective: 1000px;
+            cursor: pointer;
+            transition: transform 0.3s ease;
+        }
+        
+        .flip-card:hover {
+            transform: translateY(-10px);
+        }
+
+        .flip-card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            text-align: center;
+            transition: transform 0.7s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            transform-style: preserve-3d;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.2);
+            border-radius: 16px;
+        }
+
+        .flip-card.flipped .flip-card-inner { transform: rotateY(180deg); }
+
+        .flip-card-front, .flip-card-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            border-radius: 16px;
+            font-size: 28px;
+            font-weight: 800;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        /* Mặt trước */
+        .flip-card-front {
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: white;
+            border: 4px solid rgba(255,255,255,0.2);
+        }
+        .nu-card .flip-card-front { 
+            background: linear-gradient(135deg, #ff416c 0%, #ff4b2b 100%); 
+        }
+        .front-icon { font-size: 65px; margin-bottom: 20px; filter: drop-shadow(0 4px 6px rgba(0,0,0,0.3)); }
+
+        /* Mặt sau (Tên người) */
+        .flip-card-back {
+            background: #ffffff;
+            color: #1e3c72;
+            transform: rotateY(180deg);
+            border: 6px solid #2a5298;
+        }
+        .nu-card .flip-card-back { color: #ff416c; border-color: #ff4b2b; }
+
+        /* Nút Reset */
+        .controls { margin-bottom: 50px; }
+        button.btn-reset {
+            padding: 15px 35px;
+            font-size: 18px;
+            font-weight: bold;
+            color: white;
+            background: linear-gradient(to right, #f2994a, #f2c94c);
+            border: none;
+            border-radius: 30px;
+            cursor: pointer;
+            box-shadow: 0 8px 20px rgba(242, 153, 74, 0.4);
+            transition: all 0.3s;
+            text-transform: uppercase;
+        }
+        button.btn-reset:hover { 
+            background: linear-gradient(to right, #f2c94c, #f2994a);
+            transform: translateY(-3px);
+            box-shadow: 0 12px 25px rgba(242, 153, 74, 0.5);
+        }
+
+        /* KHU VỰC 2: BẢNG KẾT QUẢ (MIDDLE) */
+        .result-board {
+            width: 100%;
+            max-width: 800px;
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(10px);
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+            margin-bottom: 50px;
+        }
+        .result-board h2 { margin-top: 0; text-align: center; border-bottom: 3px solid #f0f2f5; padding-bottom: 15px; color: #2c3e50; }
+        
+        .result-list { display: flex; flex-direction: column; gap: 10px; }
+        .pair-item {
+            padding: 15px 25px;
+            border-radius: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: bold;
+            font-size: 20px;
+            border: 1px solid rgba(0,0,0,0.05);
+            transition: all 0.4s ease;
+            animation: slideIn 0.5s ease forwards;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        /* Bảng màu cặp đấu */
+        .match-color-0 { background: #e3f2fd; color: #0d47a1; border-left: 5px solid #1976d2; } 
+        .match-color-1 { background: #e8f5e9; color: #1b5e20; border-left: 5px solid #388e3c; } 
+        .match-color-2 { background: #fff3e0; color: #e65100; border-left: 5px solid #f57c00; } 
+        .match-color-3 { background: #f3e5f5; color: #4a148c; border-left: 5px solid #7b1fa2; } 
+        .match-color-4 { background: #ffebee; color: #b71c1c; border-left: 5px solid #d32f2f; } 
+        .match-color-5 { background: #fffde7; color: #f57f17; border-left: 5px solid #fbc02d; } 
+
+        /* KHU VỰC 3: QUẢN LÝ DANH SÁCH (BOTTOM) */
+        .admin-section {
+            width: 100%;
+            max-width: 1000px;
+            border-top: 2px dashed #bdc3c7;
+            padding-top: 40px;
+        }
+        .admin-title { text-align: center; color: #7f8c8d; margin-bottom: 20px; font-size: 18px; text-transform: uppercase; letter-spacing: 2px;}
+
+        .data-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+        }
+
+        .data-box {
+            background: #fff;
+            padding: 15px;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            border-top: 5px solid #2a5298;
+        }
+        .data-box.nu { border-top-color: #ff416c; }
+
+        .data-box h3 { margin: 0 0 12px 0; font-size: 15px; display: flex; justify-content: space-between; color: #34495e;}
+        .data-box h3 span.badge { background: #ecf0f1; padding: 2px 8px; border-radius: 12px; font-size: 13px; color: #e74c3c; font-weight: bold;}
+        
+        .data-box textarea {
+            width: 100%;
+            height: 120px;
+            box-sizing: border-box;
+            border: 1px solid #e0e0e0;
+            border-radius: 6px;
+            padding: 10px;
+            resize: vertical;
+            font-family: monospace;
+            font-size: 14px;
+            background: #fafafa;
+            color: #555;
+            transition: border 0.3s;
+        }
+        .data-box textarea:focus { border-color: #3498db; outline: none; background: #fff; }
+
+    </style>
+</head>
+<body>
+
+    <audio id="audioBackground" loop>
+        <source src="Nhac/xoso.mp3" type="audio/mpeg">
+    </audio>
+    
+    <audio id="audioMatch"></audio>
+
+    <div class="music-control">
+        <button id="btnMusic" class="btn-music" onclick="toggleMusic()">🎵 Bật Nhạc Xổ Số</button>
+    </div>
+
+    <h1>Pickleball - Draw To Match</h1>
+    <div class="subtitle">Trực tiếp lễ bốc thăm chia cặp Lê Gia Group</div>
+
+    <div class="draw-area">
+        <div class="card-wrapper">
+            <select id="sel-Nam">
+                <option value="namCao">Bốc từ: Nam Cao</option>
+                <option value="namTB">Bốc từ: Nam Trung Bình</option>
+                <option value="namNew">Bốc từ: Nam Newbie</option>
+            </select>
+            <div class="flip-card" id="cardNam" onclick="flipCard('Nam')">
+                <div class="flip-card-inner">
+                    <div class="flip-card-front">
+                        <div class="front-icon">👨</div>
+                        <div>LẬT THẺ NAM</div>
+                    </div>
+                    <div class="flip-card-back" id="nameNam">?</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card-wrapper">
+            <select id="sel-Nu">
+                <option value="nuNew">Bốc từ: Nữ Newbie</option>
+                <option value="nuTB">Bốc từ: Nữ Trung Bình</option>
+                <option value="nuCao">Bốc từ: Nữ Cao</option>
+            </select>
+            <div class="flip-card nu-card" id="cardNu" onclick="flipCard('Nu')">
+                <div class="flip-card-inner">
+                    <div class="flip-card-front">
+                        <div class="front-icon">👩</div>
+                        <div>LẬT THẺ NỮ</div>
+                    </div>
+                    <div class="flip-card-back" id="nameNu">?</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="controls">
+        <button class="btn-reset" onclick="resetCards()">🔄 TẠO CẶP TIẾP THEO</button>
+    </div>
+
+    <div class="result-board">
+        <h2>KẾT QUẢ GHÉP CẶP</h2>
+        <div class="result-list" id="resultList">
+            </div>
+    </div>
+
+    <div class="admin-section">
+        <div class="admin-title">⚙️ Control Panel - Quản lý danh sách VĐV</div>
+        <div class="data-grid">
+            <div class="data-box">
+                <h3><span>👨 Nam Cao</span> <span class="badge" id="count-namCao">0</span></h3>
+                <textarea id="txt-namCao">Long&#10;Hưng&#10;Bộ</textarea>
+            </div>
+            <div class="data-box">
+                <h3><span>👨 Nam Trung Bình</span> <span class="badge" id="count-namTB">0</span></h3>
+                <textarea id="txt-namTB">Khang&#10;Tuấn Anh&#10;Thế Anh&#10;Dũng&#10;Huy</textarea>
+            </div>
+            <div class="data-box">
+                <h3><span>👨 Nam Newbie</span> <span class="badge" id="count-namNew">0</span></h3>
+                <textarea id="txt-namNew">Khu&#10;Xuân&#10;Hiếu</textarea>
+            </div>
+            <div class="data-box nu">
+                <h3><span>👩 Nữ Cao</span> <span class="badge" id="count-nuCao">0</span></h3>
+                <textarea id="txt-nuCao">Quỳnh Trang&#10;Hảo&#10;Châm Anh&#10;Thúy Bộ</textarea>
+            </div>
+            <div class="data-box nu">
+                <h3><span>👩 Nữ Trung Bình</span> <span class="badge" id="count-nuTB">0</span></h3>
+                <textarea id="txt-nuTB">Trang Hà Giang&#10;Tuyết&#10;Hợi&#10;Trang Tuấn</textarea>
+            </div>
+            <div class="data-box nu">
+                <h3><span>👩 Nữ Newbie</span> <span class="badge" id="count-nuNew">0</span></h3>
+                <textarea id="txt-nuNew">Trang Xuân&#10;Thúy Hiếu&#10;Lan Chi</textarea>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let isNamFlipped = false;
+        let isNuFlipped = false;
+        let currentPairNam = "";
+        let currentPairNu = "";
+        let pairCount = 0;
+        let resetTimer; // <--- KHAI BÁO BIẾN TIMER Ở ĐÂY ĐỂ CHỐNG LỖI RACE CONDITION
+
+        // --- HỆ THỐNG ÂM THANH ---
+        const bgMusic = document.getElementById("audioBackground");
+        const matchSound = document.getElementById("audioMatch");
+        const btnMusic = document.getElementById("btnMusic");
+
+        bgMusic.volume = 0.4; 
+        matchSound.volume = 1.0; 
+
+        function toggleMusic() {
+            if (bgMusic.paused) {
+                bgMusic.play();
+                btnMusic.innerText = "🔊 Đang Phát Nhạc Xổ Số";
+                btnMusic.classList.add("playing");
+            } else {
+                bgMusic.pause();
+                btnMusic.innerText = "🎵 Bật Nhạc Xổ Số";
+                btnMusic.classList.remove("playing");
+            }
+        }
+
+        // --- LOGIC BỐC THĂM ---
+        function updateCounts() {
+            const boxes = ['namCao', 'namTB', 'namNew', 'nuCao', 'nuTB', 'nuNew'];
+            boxes.forEach(id => {
+                let text = document.getElementById('txt-' + id).value;
+                let list = text.split('\n').filter(name => name.trim() !== "");
+                document.getElementById('count-' + id).innerText = list.length;
+            });
+        }
+
+        document.querySelectorAll('textarea').forEach(ta => {
+            ta.addEventListener('input', updateCounts);
+        });
+        updateCounts();
+
+        function flipCard(gender) {
+            if (gender === 'Nam' && isNamFlipped) return;
+            if (gender === 'Nu' && isNuFlipped) return;
+
+            // XÓA TIMER ĐỂ TRÁNH GHI ĐÈ DẤU ? KHI LẬT BÀI QUÁ NHANH
+            clearTimeout(resetTimer);
+
+            let selectId = gender === 'Nam' ? 'sel-Nam' : 'sel-Nu';
+            let listId = document.getElementById(selectId).value;
+            let textArea = document.getElementById('txt-' + listId);
+            
+            let names = textArea.value.split('\n').map(n => n.trim()).filter(n => n !== "");
+            
+            if (names.length === 0) {
+                alert(`Danh sách đang chọn đã hết người. Vui lòng chọn nhóm khác!`);
+                return;
+            }
+
+            let randomIndex = Math.floor(Math.random() * names.length);
+            let pickedName = names[randomIndex];
+
+            names.splice(randomIndex, 1);
+            textArea.value = names.join('\n');
+            updateCounts(); 
+
+            document.getElementById('name' + gender).innerText = pickedName;
+            document.getElementById('card' + gender).classList.add('flipped');
+
+            if (gender === 'Nam') {
+                isNamFlipped = true;
+                currentPairNam = pickedName;
+            } else {
+                isNuFlipped = true;
+                currentPairNu = pickedName;
+            }
+
+            // KHI CẢ 2 ĐÃ LẬT -> CHỐT CẶP VÀ PHÁT NHẠC RANDOM
+            if (isNamFlipped && isNuFlipped) {
+                bgMusic.volume = 0.1;
+                
+                // Random số từ 1 đến 5
+                let randomSoundIndex = Math.floor(Math.random() * 5) + 1;
+                
+                // Gán đường dẫn file mới vào thẻ audio (Dùng / thay cho \)
+                matchSound.src = "Nhac/ketqua" + randomSoundIndex + ".mp3";
+                
+                matchSound.currentTime = 0; 
+                matchSound.play().catch(e => console.log("Cần tương tác web để phát âm thanh"));
+
+                setTimeout(() => {
+                    addToResultBoard();
+                    setTimeout(() => { bgMusic.volume = 0.8; }, 3000);
+                }, 700); 
+            }
+        }
+
+        function addToResultBoard() {
+            pairCount++;
+            let resultDiv = document.getElementById("resultList");
+            let newPair = document.createElement("div");
+            
+            let matchIndex = Math.floor((pairCount - 1) / 2);
+            let colorClass = "match-color-" + (matchIndex % 6); 
+
+            newPair.className = "pair-item " + colorClass;
+            newPair.innerHTML = `
+                <span><b>Cặp đấu ${pairCount}:</b> ${currentPairNam}</span> 
+                <span style="font-size: 24px;">⚔️</span> 
+                <span>${currentPairNu}</span>
+            `;
+            
+            resultDiv.insertBefore(newPair, resultDiv.firstChild);
+        }
+
+        function resetCards() {
+            if (!isNamFlipped && !isNuFlipped) return; 
+            
+            if (isNamFlipped !== isNuFlipped) {
+                let xacNhan = confirm("Chưa ghép đủ 2 người thành 1 cặp. Bạn có chắc chắn muốn bỏ qua người vừa bốc?");
+                if (!xacNhan) return;
+            }
+
+            document.getElementById("cardNam").classList.remove("flipped");
+            document.getElementById("cardNu").classList.remove("flipped");
+
+            isNamFlipped = false;
+            isNuFlipped = false;
+            currentPairNam = "";
+            currentPairNu = "";
+
+            // GÁN TIMER VÀO BIẾN ĐỂ CÓ THỂ HUỶ NẾU NGƯỜI DÙNG CLICK NHANH
+            resetTimer = setTimeout(() => {
+                document.getElementById('nameNam').innerText = "?";
+                document.getElementById('nameNu').innerText = "?";
+            }, 400); 
+        }
+    </script>
+</body>
+</html>
